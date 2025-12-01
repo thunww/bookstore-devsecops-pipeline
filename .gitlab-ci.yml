@@ -2,19 +2,20 @@ stages:
   - install
   - lint
   - test
+  - code-scan
   - build-check
 
-# ======================================
-# 0. CACHE CHO NODE_MODULES (SIÊU QUAN TRỌNG)
-# ======================================
+# =======================================================
+# CACHE NODE_MODULES (Giảm thời gian CI)
+# =======================================================
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
     - node_modules/
 
-# ======================================
-# 1. INSTALL DEPENDENCIES (CHỈ CHẠY 1 LẦN)
-# ======================================
+# =======================================================
+# 1. INSTALL DEPENDENCIES
+# =======================================================
 install_deps:
   stage: install
   image: node:18
@@ -25,9 +26,9 @@ install_deps:
       - node_modules/
     expire_in: 30m
 
-# ======================================
-# 2. LINT (chạy bằng Node.js, rất nhanh)
-# ======================================
+# =======================================================
+# 2. LINT CODE
+# =======================================================
 lint:
   stage: lint
   image: node:18
@@ -36,9 +37,9 @@ lint:
   needs:
     - install_deps
 
-# ======================================
-# 3. TEST (chạy bằng Node.js)
-# ======================================
+# =======================================================
+# 3. UNIT TEST + COVERAGE
+# =======================================================
 test:
   stage: test
   image: node:18
@@ -46,13 +47,39 @@ test:
     - npm test
   needs:
     - install_deps
+  artifacts:
+    paths:
+      - coverage/
+    expire_in: 30m
 
-# ======================================
-# 4. BUILD CHECK (chạy Docker Runner)
-# ======================================
+# =======================================================
+# 4. SONARQUBE SCAN (CHẠY TRÊN DOCKER RUNNER)
+# =======================================================
+sonar_scan:
+  stage: code-scan
+  tags:
+    - docker # Runner #2 — Docker executor
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+  script:
+    - sonar-scanner \
+      -Dsonar.projectKey=bookstore-devsecops \
+      -Dsonar.sources=./src \
+      -Dsonar.tests=./tests \
+      -Dsonar.test.inclusions=tests/**/*.test.js \
+      -Dsonar.host.url=$SONAR_HOST_URL \
+      -Dsonar.login=$SONAR_TOKEN
+  needs:
+    - test
+
+# =======================================================
+# 5. BUILD CHECK – KIỂM TRA RUNNER DOCKER HOẠT ĐỘNG
+# =======================================================
 build_check:
   stage: build-check
   tags:
-    - docker
+    - docker # dùng Docker runner
   script:
-    - echo "Docker runner ready!"
+    - echo "Docker runner is working!"
+  needs:
+    - sonar_scan
