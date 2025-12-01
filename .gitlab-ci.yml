@@ -74,7 +74,7 @@ sonar_scan:
 docker_build:
   stage: build
   tags: [docker]
-  image: docker:20.10
+  image: docker:27.0.0
   script:
     - docker build -t bookstore-api:latest -f docker/Dockerfile .
   needs: ["sonar_scan"]
