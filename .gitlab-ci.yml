@@ -1,0 +1,9 @@
+stages:
+  - test
+
+test_runner:
+  stage: test
+  tags:
+    - docker
+  script:
+    - echo "Runner is working!"
