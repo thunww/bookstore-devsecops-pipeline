@@ -4,27 +4,27 @@ stages:
   - build-check
 
 # ======================================
-# 1. LINT (chạy trên Shared Runner)
+# 1. LINT (chạy bằng Node.js)
 # ======================================
 lint:
   stage: lint
+  image: node:18
   script:
     - npm install
     - npx eslint .
-  allow_failure: false
 
 # ======================================
-# 2. TEST (chạy trên Shared Runner)
+# 2. TEST (chạy bằng Node.js)
 # ======================================
 test:
   stage: test
+  image: node:18
   script:
     - npm install
     - npm test
-  allow_failure: false
 
 # ======================================
-# 3. BUILD CHECK (chạy trên Docker Runner)
+# 3. BUILD CHECK (chạy Docker Runner)
 # ======================================
 build_check:
   stage: build-check
