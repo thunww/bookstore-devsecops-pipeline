@@ -1,9 +1,34 @@
 stages:
+  - lint
   - test
+  - build-check
 
-test_runner:
+# ======================================
+# 1. LINT (chạy trên Shared Runner)
+# ======================================
+lint:
+  stage: lint
+  script:
+    - npm install
+    - npx eslint .
+  allow_failure: false
+
+# ======================================
+# 2. TEST (chạy trên Shared Runner)
+# ======================================
+test:
   stage: test
+  script:
+    - npm install
+    - npm test
+  allow_failure: false
+
+# ======================================
+# 3. BUILD CHECK (chạy trên Docker Runner)
+# ======================================
+build_check:
+  stage: build-check
   tags:
     - docker
   script:
-    - echo "Runner is working!"
+    - echo "Docker runner ready!"
