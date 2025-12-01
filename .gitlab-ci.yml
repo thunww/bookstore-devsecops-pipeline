@@ -6,7 +6,7 @@ stages:
   - build-check
 
 # =======================================================
-# CACHE NODE_MODULES (Giảm thời gian CI)
+# CACHE NODE_MODULES
 # =======================================================
 cache:
   key: ${CI_COMMIT_REF_SLUG}
@@ -38,7 +38,7 @@ lint:
     - install_deps
 
 # =======================================================
-# 3. UNIT TEST + COVERAGE
+# 3. TEST + COVERAGE
 # =======================================================
 test:
   stage: test
@@ -53,32 +53,32 @@ test:
     expire_in: 30m
 
 # =======================================================
-# 4. SONARQUBE SCAN (CHẠY TRÊN DOCKER RUNNER)
+# 4. SONARQUBE SCAN (CHẠY BẰNG DOCKER RUNNER)
 # =======================================================
 sonar_scan:
   stage: code-scan
   tags:
-    - docker # Runner #2 — Docker executor
+    - docker
   image:
     name: sonarsource/sonar-scanner-cli:latest
   script:
-    - sonar-scanner \
-      -Dsonar.projectKey=bookstore-devsecops \
-      -Dsonar.sources=./src \
-      -Dsonar.tests=./tests \
-      -Dsonar.test.inclusions=tests/**/*.test.js \
-      -Dsonar.host.url=$SONAR_HOST_URL \
+    - sonar-scanner
+      -Dsonar.projectKey=bookstore-devsecops
+      -Dsonar.sources=./src
+      -Dsonar.tests=./tests
+      -Dsonar.test.inclusions=tests/**/*.test.js
+      -Dsonar.host.url=$SONAR_HOST_URL
       -Dsonar.login=$SONAR_TOKEN
   needs:
     - test
 
 # =======================================================
-# 5. BUILD CHECK – KIỂM TRA RUNNER DOCKER HOẠT ĐỘNG
+# 5. BUILD CHECK
 # =======================================================
 build_check:
   stage: build-check
   tags:
-    - docker # dùng Docker runner
+    - docker
   script:
     - echo "Docker runner is working!"
   needs:
