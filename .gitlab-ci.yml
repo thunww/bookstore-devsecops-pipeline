@@ -53,7 +53,7 @@ test:
     expire_in: 30m
 
 # =======================================================
-# 4. SONARQUBE SCAN (CHẠY BẰNG DOCKER RUNNER)
+# 4. SONARQUBE SCAN
 # =======================================================
 sonar_scan:
   stage: code-scan
@@ -73,7 +73,33 @@ sonar_scan:
     - test
 
 # =======================================================
-# 5. BUILD CHECK
+# 5. BUILD DOCKER IMAGE (DÙNG CHO TRIVY)
+# =======================================================
+docker_build:
+  stage: build-check
+  tags:
+    - docker
+  script:
+    - docker build -t bookstore-api:latest -f docker/Dockerfile .
+  needs:
+    - sonar_scan
+
+# =======================================================
+# 6. TRIVY SECURITY SCAN (HIGH/CRITICAL FAIL)
+# =======================================================
+trivy_scan:
+  stage: build-check
+  tags:
+    - docker
+  image:
+    name: aquasec/trivy:latest
+  script:
+    - trivy image --exit-code 1 --severity HIGH,CRITICAL bookstore-api:latest
+  needs:
+    - docker_build
+
+# =======================================================
+# 7. BUILD CHECK (OPTIONAL – GIỮ NGUYÊN)
 # =======================================================
 build_check:
   stage: build-check
@@ -82,4 +108,4 @@ build_check:
   script:
     - echo "Docker runner is working!"
   needs:
-    - sonar_scan
+    - trivy_scan
