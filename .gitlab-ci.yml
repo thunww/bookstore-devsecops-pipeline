@@ -13,7 +13,7 @@ cache:
 
 install_deps:
   stage: install
-  image: node:18
+  image: node:20
   script:
     - npm ci
   artifacts:
@@ -23,14 +23,14 @@ install_deps:
 
 lint:
   stage: lint
-  image: node:18
+  image: node:20
   script:
     - npx eslint .
   needs: ["install_deps"]
 
 test:
   stage: test
-  image: node:18
+  image: node:20
   script:
     - npm test
   needs: ["install_deps"]
