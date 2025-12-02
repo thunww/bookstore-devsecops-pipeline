@@ -1,16 +1,14 @@
 FROM node:20-alpine
 
+# update npm to avoid CVE in npm internal libs
+RUN npm install -g npm@latest
+
 WORKDIR /app
 
-# copy package files
 COPY package.json package-lock.json ./
-
-# install only production dependencies
 RUN npm install --omit=dev --legacy-peer-deps
 
-# copy source
 COPY src ./src
 
 EXPOSE 3000
-
 CMD ["node", "src/index.js"]
