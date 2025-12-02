@@ -5,12 +5,17 @@ stages:
   - code-scan
   - build
   - security
+  - push-image
+  - deploy
 
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
     - node_modules/
 
+# ─────────────────────────
+# 1. INSTALL DEPENDENCIES
+# ─────────────────────────
 install_deps:
   stage: install
   image: node:20
@@ -21,6 +26,9 @@ install_deps:
       - node_modules/
     expire_in: 30m
 
+# ─────────────────────────
+# 2. LINT
+# ─────────────────────────
 lint:
   stage: lint
   image: node:20
@@ -28,6 +36,9 @@ lint:
     - npx eslint .
   needs: ["install_deps"]
 
+# ─────────────────────────
+# 3. RUN TESTS
+# ─────────────────────────
 test:
   stage: test
   image: node:20
@@ -39,6 +50,9 @@ test:
       - coverage/
     expire_in: 30m
 
+# ─────────────────────────
+# 4. SONAR SCAN
+# ─────────────────────────
 sonar_scan:
   stage: code-scan
   tags: [docker]
@@ -53,18 +67,78 @@ sonar_scan:
       -Dsonar.token=$SONAR_TOKEN
   needs: ["test"]
 
+# ─────────────────────────
+# 5. BUILD DOCKER IMAGE (LOCAL)
+# ─────────────────────────
 docker_build:
   stage: build
   tags: [docker]
   image: docker:25
   script:
-    - docker build --no-cache -t bookstore-api:latest -f docker/Dockerfile .
+    - docker build -t $DOCKER_USERNAME/bookstore-api:latest -f docker/Dockerfile .
   needs: ["sonar_scan"]
 
+# ─────────────────────────
+# 6. TRIVY SECURITY SCAN
+# ─────────────────────────
 trivy_scan:
   stage: security
   tags: [docker]
   image: docker:25
   script:
-    - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --exit-code 1 --severity HIGH,CRITICAL bookstore-api:latest
+    - docker run --rm \
+      -v /var/run/docker.sock:/var/run/docker.sock \
+      aquasec/trivy:latest image \
+      --exit-code 1 \
+      --severity HIGH,CRITICAL \
+      $DOCKER_USERNAME/bookstore-api:latest
   needs: ["docker_build"]
+
+# ─────────────────────────
+# 7. BUILD & PUSH DOCKER HUB
+# ─────────────────────────
+docker_build_push:
+  stage: push-image
+  tags: [docker]
+  image: docker:25
+
+  services:
+    - docker:dind
+
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+
+  script:
+    - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+
+    # Build image với tag commit
+    - export IMAGE_TAG=$DOCKER_USERNAME/bookstore-api:$CI_COMMIT_SHORT_SHA
+    - docker build -t $IMAGE_TAG -f docker/Dockerfile .
+
+    # Push image
+    - docker push $IMAGE_TAG
+
+  needs: ["trivy_scan"]
+
+# ─────────────────────────
+# 8. DEPLOY TO UBUNTU SERVER
+# ─────────────────────────
+deploy_staging:
+  stage: deploy
+  tags: [docker]
+
+  before_script:
+    # Add SSH private key
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+
+  script:
+    - export IMAGE_TAG=$DOCKER_USERNAME/bookstore-api:$CI_COMMIT_SHORT_SHA
+
+    # Run deploy script on server
+    - ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST \
+      "bash $DEPLOY_PATH/deploy.sh $IMAGE_TAG"
+
+  needs: ["docker_build_push"]
