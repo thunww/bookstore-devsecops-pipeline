@@ -10,6 +10,6 @@ app.get('/health', (req, res) => {
 })
 
 app.use('/api/books', bookRoutes)
-app.use('/hello', helloRoutes)
+app.use('/', helloRoutes)
 
 module.exports = app
