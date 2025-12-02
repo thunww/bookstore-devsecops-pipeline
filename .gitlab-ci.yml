@@ -86,12 +86,7 @@ trivy_scan:
   tags: [docker]
   image: docker:25
   script:
-    - docker run --rm \
-      -v /var/run/docker.sock:/var/run/docker.sock \
-      aquasec/trivy:latest image \
-      --exit-code 1 \
-      --severity HIGH,CRITICAL \
-      $DOCKER_USERNAME/bookstore-api:latest
+    - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --exit-code 1 --severity HIGH,CRITICAL $DOCKER_USERNAME/bookstore-api:latest
   needs: ["docker_build"]
 
 # ─────────────────────────
