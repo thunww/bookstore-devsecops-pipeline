@@ -58,7 +58,7 @@ docker_build:
   tags: [docker]
   image: docker:25
   script:
-    - docker build -t bookstore-api:latest -f docker/Dockerfile .
+    - docker build --no-cache -t bookstore-api:latest -f docker/Dockerfile .
   needs: ["sonar_scan"]
 
 trivy_scan:
