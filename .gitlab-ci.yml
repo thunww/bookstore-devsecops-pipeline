@@ -69,17 +69,18 @@ sonar_scan:
   needs: ["test"]
 
 # ============================
-# 5. DOCKER BUILD (KHÔNG DIND)
+# 5. DOCKER BUILD
 # ============================
 docker_build:
   stage: build
   tags: [docker]
   image: docker:25
+  script:
     - docker build -t bookstore-api:latest -f docker/Dockerfile .
   needs: ["sonar_scan"]
 
 # ============================
-# 6. TRIVY SCAN (HIGH/CRITICAL FAIL)
+# 6. TRIVY SCAN
 # ============================
 trivy_scan:
   stage: security
