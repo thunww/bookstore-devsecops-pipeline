@@ -6,17 +6,11 @@ stages:
   - build
   - security
 
-# ============================
-# CACHE NODE_MODULES
-# ============================
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
     - node_modules/
 
-# ============================
-# 1. INSTALL DEPENDENCIES
-# ============================
 install_deps:
   stage: install
   image: node:18
@@ -27,9 +21,6 @@ install_deps:
       - node_modules/
     expire_in: 30m
 
-# ============================
-# 2. LINT
-# ============================
 lint:
   stage: lint
   image: node:18
@@ -37,9 +28,6 @@ lint:
     - npx eslint .
   needs: ["install_deps"]
 
-# ============================
-# 3. TEST
-# ============================
 test:
   stage: test
   image: node:18
@@ -51,9 +39,6 @@ test:
       - coverage/
     expire_in: 30m
 
-# ============================
-# 4. SONAR SCAN
-# ============================
 sonar_scan:
   stage: code-scan
   tags: [docker]
@@ -68,9 +53,6 @@ sonar_scan:
       -Dsonar.token=$SONAR_TOKEN
   needs: ["test"]
 
-# ============================
-# 5. DOCKER BUILD
-# ============================
 docker_build:
   stage: build
   tags: [docker]
@@ -79,9 +61,6 @@ docker_build:
     - docker build -t bookstore-api:latest -f docker/Dockerfile .
   needs: ["sonar_scan"]
 
-# ============================
-# 6. TRIVY SCAN
-# ============================
 trivy_scan:
   stage: security
   tags: [docker]
